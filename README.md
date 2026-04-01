@@ -72,14 +72,14 @@
 `target` 同时支持 flag 和位置参数，下面两种写法等价：
 
 ```bash
-go run ./cmd/httpping -target https://1.2.3.4/
-go run ./cmd/httpping https://1.2.3.4/
+go run . -target https://1.2.3.4/
+go run . https://1.2.3.4/
 ```
 
 位置参数和选项可以前后混合，例如下面写法同样有效：
 
 ```bash
-go run ./cmd/httpping https://1.2.3.4/ -host cdn.example.com -n 3
+go run . https://1.2.3.4/ -host cdn.example.com -n 3
 ```
 
 ## 示例
@@ -87,7 +87,7 @@ go run ./cmd/httpping https://1.2.3.4/ -host cdn.example.com -n 3
 只提供目标地址：
 
 ```bash
-go run ./cmd/httpping https://1.2.3.4/
+go run . https://1.2.3.4/
 ```
 
 此时程序会自动把 `Host` 和 `SNI` 都补成 `1.2.3.4`。
@@ -95,49 +95,49 @@ go run ./cmd/httpping https://1.2.3.4/
 对某个 CDN IP 指定 Host，SNI 会自动补成相同值：
 
 ```bash
-go run ./cmd/httpping -host cdn.example.com https://1.2.3.4/
+go run . -host cdn.example.com https://1.2.3.4/
 ```
 
 手工同时指定 Host 和 SNI：
 
 ```bash
-go run ./cmd/httpping -host cdn.example.com -sni tls.example.com https://1.2.3.4/
+go run . -host cdn.example.com -sni tls.example.com https://1.2.3.4/
 ```
 
 执行 5 次测速，前置 warm up 2 次：
 
 ```bash
-go run ./cmd/httpping -n 5 -warmup-count 2 https://1.2.3.4/
+go run . -n 5 -warmup-count 2 https://1.2.3.4/
 ```
 
 执行 5 次测速，每隔 200ms 发起一个请求，请求之间允许重叠：
 
 ```bash
-go run ./cmd/httpping -n 5 -i 200ms https://1.2.3.4/
+go run . -n 5 -i 200ms https://1.2.3.4/
 ```
 
 使用负间隔，严格串行执行多次测速：
 
 ```bash
-go run ./cmd/httpping -n 5 --interval=-1ms https://1.2.3.4/
+go run . -n 5 --interval=-1ms https://1.2.3.4/
 ```
 
 指定 `80` 端口且未写 scheme 时，默认按明文 HTTP 处理：
 
 ```bash
-go run ./cmd/httpping 1.2.3.4:80
+go run . 1.2.3.4:80
 ```
 
 使用 TLS，但允许不受信任证书：
 
 ```bash
-go run ./cmd/httpping -insecure https://1.2.3.4/
+go run . -insecure https://1.2.3.4/
 ```
 
 强制关闭 TLS：
 
 ```bash
-go run ./cmd/httpping -notls https://1.2.3.4/
+go run . -notls https://1.2.3.4/
 ```
 
 ## 输出说明
@@ -186,5 +186,5 @@ go run ./cmd/httpping -notls https://1.2.3.4/
 ## 构建
 
 ```bash
-go build ./cmd/httpping
+go build .
 ```
