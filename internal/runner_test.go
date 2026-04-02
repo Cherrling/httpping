@@ -1,7 +1,11 @@
 package httpping
 
 import (
+	"bytes"
+	"encoding/json"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -193,6 +197,35 @@ func TestParseOptionsInterval(t *testing.T) {
 	})
 }
 
+func TestParseOptionsFormat(t *testing.T) {
+	t.Run("默认是 simple", func(t *testing.T) {
+		opts, err := parseOptions([]string{"203.0.113.10"}, io.Discard)
+		if err != nil {
+			t.Fatalf("parseOptions 返回错误: %v", err)
+		}
+		if got, want := opts.format, "simple"; got != want {
+			t.Fatalf("format 不符合预期: got=%q want=%q", got, want)
+		}
+	})
+
+	t.Run("支持 short flag", func(t *testing.T) {
+		opts, err := parseOptions([]string{"-f", "json", "203.0.113.10"}, io.Discard)
+		if err != nil {
+			t.Fatalf("parseOptions 返回错误: %v", err)
+		}
+		if got, want := opts.format, "json"; got != want {
+			t.Fatalf("format 不符合预期: got=%q want=%q", got, want)
+		}
+	})
+
+	t.Run("不合法 format 会报错", func(t *testing.T) {
+		_, err := parseOptions([]string{"-f", "yaml", "203.0.113.10"}, io.Discard)
+		if err == nil {
+			t.Fatal("parseOptions 预期返回错误，但得到 nil")
+		}
+	})
+}
+
 func TestBuildConfigTLSMode(t *testing.T) {
 	tests := []struct {
 		name         string
@@ -329,4 +362,39 @@ func TestRunAttemptsInterval(t *testing.T) {
 			t.Fatalf("并发度不符合预期: got=%d want=%d", got, want)
 		}
 	})
+}
+
+func TestRunJSONOutput(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer server.Close()
+
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
+
+	exitCode := Run([]string{"-f", "json", "-n", "2", server.URL}, &stdout, &stderr)
+	if exitCode != 0 {
+		t.Fatalf("Run 退出码不符合预期: got=%d stderr=%q", exitCode, stderr.String())
+	}
+	if stderr.Len() != 0 {
+		t.Fatalf("stderr 不符合预期: %q", stderr.String())
+	}
+
+	var output map[string]any
+	if err := json.Unmarshal(stdout.Bytes(), &output); err != nil {
+		t.Fatalf("json 输出无法解析: %v\n原始输出: %s", err, stdout.String())
+	}
+
+	if _, ok := output["config"]; !ok {
+		t.Fatalf("json 输出缺少 config 字段: %s", stdout.String())
+	}
+	attempts, ok := output["attempts"].([]any)
+	if !ok {
+		t.Fatalf("json 输出 attempts 类型不符合预期: %T", output["attempts"])
+	}
+	if got, want := len(attempts), 2; got != want {
+		t.Fatalf("attempts 长度不符合预期: got=%d want=%d", got, want)
+	}
 }
